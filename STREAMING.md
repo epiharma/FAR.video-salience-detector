@@ -37,7 +37,7 @@ for chunk in decoded_chunks:
 
 A chunk can be a list or a lazy iterable; drain one iterator before starting another. Use one detector per stream. Presentation timestamps must strictly increase across chunks. A resolution change or timestamp gap over 0.75 s flushes the temporal baseline, not video; the next frame becomes the new reference. Calling `reset()` explicitly starts a new stream from index 0.
 
-If your transport splits **raw bytes** across arbitrary boundaries, use `RawRGBStream(width, height, fps)`, call `push(bytes_chunk)` for each packet, and consume the returned iterator. A packet can contain part of one frame or many frames; complete frames are emitted immediately. `finish()` only verifies that no partial frame was left: it does not produce delayed results. Consume each iterator sequentially and keep its input valid until it is drained. Results are not accumulated by the detector.
+If your transport splits **raw bytes** across arbitrary boundaries, use `RawRGBStream(width, height, fps)`, call `push(bytes_chunk)` for each packet, and consume the returned iterator. A packet can contain part of one frame or many frames; complete frames are emitted immediately. `finish()` only verifies that no partial frame was left: it does not produce delayed results. Consume each iterator sequentially and keep its input valid until it is drained. Results are not accumulated by the detector. The default raw adapter preserves the baseline at slow declared frame rates (including 1 fps and below). Raw timestamps are synthetic: a wall-clock stall cannot be detected from RGB24 bytes. An explicitly supplied detector keeps its own gap configuration.
 
 ### Output
 

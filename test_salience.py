@@ -99,6 +99,31 @@ class DetectorTests(unittest.TestCase):
 
 
 class ByteStreamTests(unittest.TestCase):
+    def test_slow_constant_rate_frames_keep_the_temporal_baseline(self):
+        changed = image()
+        changed[12:38, 40:70] = 210
+        baseline = image().tobytes()
+        frame = changed.tobytes()
+        for fps in (0.1, 1.0, 4 / 3):
+            with self.subTest(fps=fps):
+                stream = RawRGBStream(96, 54, fps)
+                first, = stream.push(baseline)
+                self.assertEqual(list(stream.push(frame[:13])), [])
+                second, = stream.push(frame[13:])
+                self.assertEqual(first.status, "warmup")
+                self.assertEqual(second.status, "ok")
+                self.assertAlmostEqual(second.timestamp, 1 / fps)
+                self.assertTrue(second.active)
+                self.assertEqual(second.event, "start")
+                stream.finish()
+
+    def test_explicit_detector_gap_policy_is_preserved(self):
+        detector = Detector(Config(gap_seconds=0.5))
+        stream = RawRGBStream(96, 54, 1, detector=detector)
+        first, second = stream.push(image().tobytes() * 2)
+        self.assertEqual(first.status, "warmup")
+        self.assertEqual(second.status, "discontinuity")
+
     def test_byte_partition_is_invariant_and_bounds_carry(self):
         frames = list(moving(5))
         data = b"".join(frame.tobytes() for _, frame in frames)

@@ -1,7 +1,7 @@
 """Causal low-level visual salience for timestamped RGB frames and raw byte streams."""
 from __future__ import annotations
 
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 import math
 from typing import Iterable, Iterator
 
@@ -171,7 +171,12 @@ class RawRGBStream:
         if not math.isfinite(fps) or not 0.1 <= fps <= 240:
             raise ValueError("fps must be finite and between 0.1 and 240")
         self.width, self.height, self.fps = width, height, fps
-        self._detector = detector or Detector()
+        if detector is None:
+            defaults = Config()
+            # Synthetic fixed-rate timestamps are one frame period apart, even
+            # when the producer itself is slow. Leave margin for float rounding.
+            detector = Detector(replace(defaults, gap_seconds=max(defaults.gap_seconds, 1.5 / fps)))
+        self._detector = detector
         self._buffer = bytearray(width * height * 3)
         self._used = self._index = 0
         self._closed = False
